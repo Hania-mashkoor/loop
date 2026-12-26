@@ -63,6 +63,7 @@ h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
 @media(min-width:560px) and (min-height:600px){#phone{width:400px;height:min(820px,calc(100% - 40px));top:20px;border-radius:28px;border:1px solid var(--line)}}
 #app{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #yt{flex:none;height:214px;margin:0 12px 12px;border-radius:14px;overflow:hidden;background:var(--muted);border:1px solid var(--line)}#yt iframe{display:block;border:0;width:100%;height:100%}
+.cl{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;margin-top:8px;font-size:14px;color:var(--mfg);text-align:left}.dot{width:8px;height:8px;border-radius:50%;background:#C9A24D;flex:none}.dot.ok{background:var(--pri)}.dot.off{background:var(--red)}.b:disabled{border:0;background:none;gap:9px;color:var(--mfg)}
 #toast{position:absolute;left:20px;right:20px;bottom:calc(104px + env(safe-area-inset-bottom));padding:13px 16px;border-radius:14px;background:#fff;border:1px solid var(--line);box-shadow:0 6px 22px rgba(51,56,59,.16);text-align:center;font-size:15px;z-index:9}
 </style>
 </head>
@@ -192,7 +193,7 @@ async function ytStart(x,run){try{P.mode='yt';await ytShow(x.vid);if(run!==P.run
 const ytHide=()=>{$('#yt').hidden=true;if(P.it&&P.it.type==='yt')drop();else if(Y.ready)try{Y.p.pauseVideo()}catch{}};
 async function ytLength(x){ // a new video: wait until YouTube tells its length and name
   try{await ytShow(x.vid)}catch{return toast('You need internet for YouTube.')}
-  for(let i=0;i<600&&d===x&&!x.len;i++){const n=Math.floor(Y.p.getDuration?.()||0);if(Y.vid===x.vid&&n>1){x.len=x.b=n;x.src=(Y.p.getVideoData?.()||{}).title||'YouTube video';if(!files.some(f=>f.vid===x.vid)){const f={id:uid(),type:'yt',vid:x.vid,src:x.src,len:n};files.unshift(f);put('files',f)}draw();break}await new Promise(z=>setTimeout(z,300))}}
+  for(let i=0;i<600&&d===x&&!x.len;i++){const n=Math.floor(Y.p.getDuration?.()||0);if(Y.vid===x.vid&&n>1){x.len=x.b=n;x.src=(Y.p.getVideoData?.()||{}).title||'YouTube video';if(!files.some(f=>f.vid===x.vid)){const f={id:uid(),type:'yt',vid:x.vid,src:x.src,len:n};files.unshift(f);put('files',f).then(changed)}draw();break}await new Promise(z=>setTimeout(z,300))}}
 
 /* ---------- screens ---------- */
 let step=1,at='home',tab='saved',d=null,C={};
@@ -221,7 +222,7 @@ function draw(keep){
     top.innerHTML=`<h1>Loop</h1><button class="b p" data-do="add">${I.plus}Add</button>`;
     app.innerHTML=`<div class="tabs"><button data-tab="saved" class="${tab==='saved'?'on':''}">Saved</button><button data-tab="lib" class="${tab==='lib'?'on':''}">Library</button></div>`+
     (tab==='saved'?(saved.length?`<div class="list">${saved.map(x=>{const on=P.it&&P.it.id===x.id;return `<div class="it${on?' on':''}">${row({...x,icon:on?icon(P.it):0},`data-play="${x.id}"`,sub(x))}<button class="b g i" data-more="${x.id}" aria-label="More for ${esc(x.name)}">${I.more}</button></div>`}).join('')}</div>`:`<div class="fr" style="text-align:center;padding:30px 20px;margin-top:20px"><h2>Nothing here yet</h2><span class="n">Choose something, pick the part you love, and save it. Then one tap plays it again and again.</span><button class="b p w" data-do="add">${I.plus}Add your first one</button></div>`)
-    :`<div class="list"><div class="it">${row({type:'quran',name:'Quran'},'data-do="quran"','Choose surah, ayahs and reciter',I.go)}</div>${files.map(f=>`<div class="it">${row(f,`data-file="${f.id}"`,{file:'From my phone',voice:'My recording',yt:'YouTube'}[f.type]+' · '+tm(f.len))}<button class="b g i" data-fmore="${f.id}" aria-label="More for ${esc(f.src)}">${I.more}</button></div>`).join('')}</div><p class="note">Open anything here to choose a new part from it. Your recordings stay only on this phone.</p>`)}
+    :`<div class="list"><div class="it">${row({type:'quran',name:'Quran'},'data-do="quran"','Choose surah, ayahs and reciter',I.go)}</div>${files.map(f=>`<div class="it">${row(f,`data-file="${f.id}"`,{file:'From my phone',voice:'My recording',yt:'YouTube'}[f.type]+' · '+tm(f.len))}<button class="b g i" data-fmore="${f.id}" aria-label="More for ${esc(f.src)}">${I.more}</button></div>`).join('')}</div><p class="note">Open anything here to choose a new part from it. </p>`)+'<button class="cl" data-cloud></button>'}
   if(at==='quran'){top.innerHTML=back('Quran');app.innerHTML=`<input class="in" id="find" placeholder="Search surah name or number" aria-label="Search surah" autocomplete="off"><div class="list" id="surahs"></div>`;surahs('')}
   if(at==='part'){
     const s=Q()&&S[d.surah-1],lo=s?1:0,hi=s?s.n:d.len,gap=s?0:Math.min(2,d.len),moved=()=>{if(P.it===d&&(P.loaded||P.wait)){halt();refresh()}};
@@ -242,7 +243,7 @@ function draw(keep){
   const bar=$('#bar');bar.hidden=!(P.it&&P.it.id&&at==='home');
   bar.innerHTML=bar.hidden?'':`<div class="pg"><i></i></div><div class="it"><button class="m" data-do="open"><span class="t"><b>${esc(P.it.name)}</b><span data-now></span></span></button><button class="b p i" data-do="toggle" aria-label="Play or pause">${icon(P.it)}</button></div>`;
   const yt=at==='part'?d.type==='yt':at==='home'&&P.it&&P.it.type==='yt'&&(P.on||P.wait||P.loaded);if(!yt&&!$('#yt').hidden)$('#yt').hidden=true,Y.ready&&Y.p.pauseVideo();
-  paint();app.scrollTop=keep?y:0}
+  paint();cloudPaint();app.scrollTop=keep?y:0}
 function surahs(q){q=q.toLowerCase().replace(/[^a-z0-9]/g,'');const l=S.filter(s=>!q||String(s.no)===q||s.name.toLowerCase().replace(/[^a-z]/g,'').includes(q));
   $('#surahs').innerHTML=l.map(s=>`<div class="it">${row({icon:`<span class="n">${s.no}</span>`,name:s.name},`data-surah="${s.no}"`,s.n+' ayahs',I.go)}</div>`).join('')||'<div class="fr" style="border:0;margin:0"><span class="n">No surah found. Try the number.</span></div>'}
 
@@ -265,7 +266,7 @@ function add(){sheet(`<h2>Add</h2><div class="list">${[['quran','Quran','Choose 
   if(v==='quran')go('quran');if(v==='file')$('#pick').click();if(v==='voice')later(record);
   if(v==='yt')later(()=>ask('YouTube link','Paste the link here','','Continue',t=>{const vid=ytId(t);if(!vid){toast("That doesn't look like a YouTube link.");return false}const f=files.find(f=>f.vid===vid);f?fromFile(f):open({type:'yt',vid,src:'YouTube video',len:0,a:0,b:0})},'https://youtu.be/…'))})}
 const lengthOf=(buf,mime)=>new Promise(ok=>{const a=new Audio(),u=URL.createObjectURL(new Blob([buf],{type:mime})),end=v=>{clearTimeout(t);a.src='';URL.revokeObjectURL(u);ok(v)},t=setTimeout(()=>end(0),9000);a.preload='metadata';a.onloadedmetadata=()=>end(isFinite(a.duration)?a.duration:0);a.onerror=()=>end(0);a.src=u});
-async function keepFile(f){try{await put('files',f);files.unshift(light(f));navigator.storage?.persist?.();fromFile(f)}catch{toast('There is not enough space on this phone for that file.')}}
+async function keepFile(f){try{await put('files',f);files.unshift(light(f));changed();navigator.storage?.persist?.();fromFile(f)}catch{toast('There is not enough space on this phone for that file.')}}
 $('#pick').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const w=sheet('<h2>Opening your audio</h2><span class="n">One moment.</span>',()=>{});
   try{const buf=await f.arrayBuffer(),mime=f.type||'audio/mpeg';let len=await lengthOf(buf,mime);if(!len)len=(await decode(buf.slice(0),24000)).duration;if(len<2)throw Error('short');w.close();await keepFile({id:uid(),type:'file',src:f.name.replace(/\.[^.]+$/,''),len,mime,buf})}catch(x){w.close();toast(x.message==='short'?'This audio is too short.':"This file can't be played here. Try an MP3 or M4A file.")}};
 async function record(){let st;if(P.it){halt();refresh()}try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch{}const normal=()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}};
@@ -279,14 +280,52 @@ async function record(){let st;if(P.it){halt();refresh()}try{if(navigator.audioS
       if(len<2)return toast('That was too short. Please record a little longer.');await keepFile({id:uid(),type:'voice',src:'Recording '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),len,mime:m,buf})}catch{toast("The recording didn't work. Please try again.")}};
   r.start(1000)}
 function more(x){sheet(`<h2>${esc(x.name)}</h2><button type="button" class="b w" data-v="edit">Change part or repeat</button><button type="button" class="b w" data-v="name">Rename</button><button type="button" class="b w r" data-v="del">Delete</button>${X}`,v=>{
-  if(v==='edit')open(x);if(v==='name')later(()=>ask('Rename','Name',x.name,'Save',n=>{x.name=n;if(P.it&&P.it.id===x.id)P.it.name=n;put('saved',x);media();draw(true)}));
+  if(v==='edit')open(x);if(v==='name')later(()=>ask('Rename','Name',x.name,'Save',n=>{x.name=n;if(P.it&&P.it.id===x.id)P.it.name=n;put('saved',x).then(changed);media();draw(true)}));
   if(v==='del')later(()=>sheet(`<h2>Delete “${esc(x.name)}”?</h2><button type="button" class="b w r" data-v="y">Delete</button>${X}`,()=>gone([x])))})}
-const gone=async l=>{saved=saved.filter(y=>!l.includes(y));if(P.it&&l.some(x=>x.id===P.it.id))drop();draw(true);for(const x of l)await del('saved',x.id);tidy()};
+const gone=async l=>{saved=saved.filter(y=>!l.includes(y));if(P.it&&l.some(x=>x.id===P.it.id))drop();draw(true);for(const x of l)await del('saved',x.id);tidy();changed()};
 function fmore(f){const l=saved.filter(s=>f.vid?s.vid===f.vid:s.file===f.id);sheet(`<h2>${esc(f.src)}</h2><button type="button" class="b w" data-v="name">Rename</button><button type="button" class="b w r" data-v="del">Delete</button>${X}`,v=>{
-  if(v==='name')later(()=>ask('Rename','Name',f.src,'Save',async n=>{f.src=n;for(const s of l){s.src=n;put('saved',s)}draw(true);put('files',{...await get('files',f.id),src:n})}));
-  if(v==='del')later(()=>sheet(`<h2>Delete “${esc(f.src)}”?</h2><span class="n">${l.length?`This also deletes ${l.length===1?'the saved part':`the ${l.length} saved parts`} made from it. `:''}You can't get it back in the app.</span><button type="button" class="b w r" data-v="y">Delete</button>${X}`,async()=>{files=files.filter(x=>x!==f);await gone(l);del('files',f.id)}))})}
+  if(v==='name')later(()=>ask('Rename','Name',f.src,'Save',async n=>{f.src=n;for(const s of l){s.src=n;put('saved',s)}draw(true);await put('files',{...await get('files',f.id),src:n});changed()}));
+  if(v==='del')later(()=>sheet(`<h2>Delete “${esc(f.src)}”?</h2><span class="n">${l.length?`This also deletes ${l.length===1?'the saved part':`the ${l.length} saved parts`} made from it. `:''}You can't get it back in the app.</span><button type="button" class="b w r" data-v="y">Delete</button>${X}`,async()=>{files=files.filter(x=>x!==f);await gone(l);await del('files',f.id);changed()}))})}
 async function save(){const f=$('#pname'),v=f.value.trim();if(!v){f.focus();return toast('Please give it a name.')}d.name=v;nm=null;if(P.it===d&&P.mode!=='loop'&&P.mode!=='yt')halt();let x=d.id&&saved.find(s=>s.id===d.id);if(x)Object.assign(x,d);else{d.id=uid();x={...d};saved.unshift(x)}
-  tab='saved';d=null;home();media();try{await put('saved',{...x});navigator.storage?.persist?.();await tidy()}catch{toast("This couldn't be saved. Please check the space on your phone.")}prepare(x)}
+  tab='saved';d=null;home();media();try{await put('saved',{...x});navigator.storage?.persist?.();await tidy();changed()}catch{toast("This couldn't be saved. Please check the space on your phone.")}prepare(x)}
+/* ---------- backup to Google Drive (same helper and private code as the Notebook app) ---------- */
+const PIECE=2e6,BIGGEST=200e6;let K=null,kBusy=false,kErr=false,kT,kSay='';try{K=JSON.parse(localStorage.loopCloud||'null')}catch{}
+const kSave=()=>{K?localStorage.loopCloud=JSON.stringify(K):localStorage.removeItem('loopCloud')};
+const drive=async b=>{const r=await fetch(K.u,{method:'POST',body:JSON.stringify({...b,key:K.k})}),j=await r.json();if(!j.ok)throw Error(j.error||'drive');return j};
+const readCode=s=>{try{const m=String(s).match(/NB1\.([\w-]+)/),j=JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')));return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(j.u)&&j.k?{u:j.u,k:j.k}:null}catch{return null}};
+const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(new Blob([b]))});
+const unb64=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
+const when=t=>{const x=new Date(t),hm=x.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});return x.toDateString()===new Date().toDateString()?'today '+hm:x.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', '+hm};
+const cloudText=()=>!K?['off','Backup is off. Tap to turn it on.']:kBusy?['mid',kSay||'Backing up…']:kErr?['mid','Backup will try again soon']:K.dirty?['mid','Backup in a moment']:['ok',K.last?'Backed up '+when(K.last):'Backup is on'];
+const cloudPaint=()=>document.querySelectorAll('[data-cloud]').forEach(e=>{const[c,t]=cloudText();e.innerHTML=`<i class="dot ${c}"></i>${esc(t)}`});
+const say=t=>{kSay=t;cloudPaint()};
+const changed=()=>{if(!K)return;K.dirty=true;kSave();cloudPaint();clearTimeout(kT);kT=setTimeout(sync,12000)};
+const sendList=()=>{const n=new Date(),day=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;return drive({op:'loopSave',day,json:JSON.stringify({v:1,saved,files:files.map(f=>({...f,n:K.up[f.id]||0}))})})};
+async function sync(){
+  if(!K||kBusy||!navigator.onLine)return;kBusy=true;kErr=false;K.dirty=false;kSave();say('');
+  try{if(K.need){await bringBack();K.need=false;kSave()}
+    await sendList();let sent=false;
+    for(const f of files.filter(f=>f.type!=='yt'&&!(f.id in K.up))){const x=await get('files',f.id);if(!x)continue;if(x.buf.byteLength>BIGGEST){K.up[f.id]=0;kSave();continue}
+      const n=Math.ceil(x.buf.byteLength/PIECE);for(let i=K.at&&K.at.id===f.id?K.at.i:0;i<n;i++){say(`Backing up “${f.src}” ${Math.round(i/n*100)}%`);await drive({op:'loopAudio',name:f.id+'-'+i,data:await b64(x.buf.slice(i*PIECE,(i+1)*PIECE))});if(!K)return kBusy=false;K.at={id:f.id,i:i+1};kSave()}K.up[f.id]=n;delete K.at;kSave();sent=true}
+    if(!K)return kBusy=false;if(sent)await sendList();K.last=Date.now()}catch(e){if(!K){kBusy=false;return}console.warn('backup',e);kErr=true;K.dirty=true;clearTimeout(kT);kT=setTimeout(sync,3e5)}
+  kSave();kBusy=false;cloudPaint();if(K.dirty&&!kErr)changed()}
+// adds what is in Drive and missing here; never removes anything from this phone
+async function bringBack(){say('Getting your backup…');const j=(await drive({op:'loopGet'})).json;if(!j)return 0;const b=JSON.parse(j);let got=0;
+  for(const f of b.files||[]){const{n,...x}=f;if(files.some(y=>y.id===x.id))continue;if(x.type==='yt'){await put('files',x);got++;continue}if(!n)continue;
+    const bits=[];for(let i=0;i<n;i++){say(`Getting “${x.src}” ${Math.round(i/n*100)}%`);const r=await drive({op:'loopGetAudio',name:x.id+'-'+i});if(!r.data)throw Error('missing piece');bits.push(unb64(r.data))}
+    await put('files',{...x,buf:await new Blob(bits).arrayBuffer()});K.up[x.id]=n;got++}
+  const have=new Set(await keys('files'));for(const s of b.saved||[])if(!saved.some(y=>y.id===s.id)&&(s.type!=='file'&&s.type!=='voice'||have.has(s.file))){await put('saved',s);got++}
+  await loadAll();if(at==='home')draw(true);saved.forEach(prepare);return got}
+function cloud(){
+  if(!K){const w=sheet(`<h2>Backup</h2><span class="n">Loop can save everything to your Google Drive, like your Notebook does. Paste the private code from your Notebook once.</span><span class="n">To find it: open Notebook, tap the small Google Drive line at the top, and copy the code.</span><div><label class="lb" for="txt">Private code</label><input class="in" id="txt" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="NB1…"></div><div class="two">${X}<button class="b p">Turn on</button></div>`,v=>{
+      if(w.going)return false;const c=readCode(v);if(!c){toast("That code doesn't look right. Copy the whole code from Notebook.");return false}
+      w.going=true;const b=w.querySelector('.b.p');b.textContent='One moment…';K={...c,up:{},last:0,dirty:true,need:true};
+      drive({op:'loopGet'}).then(()=>{kSave();w.close();toast('Backup is on.');sync()},()=>{K=null;w.going=false;b.textContent='Turn on';cloudPaint();toast("It couldn't connect. Please check the code and the internet.")});return false});return}
+  sheet(`<h2>Backup</h2><span class="n">Everything here saves itself to your Google Drive after each change, in the folder “My Loop backup”.</span><button type="button" class="b w" style="font-weight:400" data-cloud disabled></button><button type="button" class="b p w" data-v="now">Back up now</button><button type="button" class="b w" data-v="back">Get my backup</button><span class="n">“Get my backup” only adds what is missing. It never deletes anything.</span><button type="button" class="b w r" data-v="off">Turn off backup</button>${X.replace('Cancel','Close')}`,v=>{
+    if(v==='now')sync().then(()=>toast(kErr||!navigator.onLine?"Drive can't be reached now. It will try again.":'Backed up to your Google Drive.'));
+    if(v==='back'){if(kBusy)return toast('A backup is running. Please try again in a moment.');kBusy=true;bringBack().then(n=>toast(n?'Your backup is here.':'Nothing was missing.'),()=>toast("Your backup couldn't be reached. Please try again.")).finally(()=>{kBusy=false;kSave();cloudPaint()})}
+    if(v==='off'){K=null;kSave();clearTimeout(kT);cloudPaint();toast('Backup is off. Your copy in Drive stays there.')}});cloudPaint()}
+
 $('#phone').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.closest('.sh'))return;const k=b.dataset;
   if(k.d){const n=b.closest('[data-nf]').dataset.nf,o=C[n];document.activeElement?.blur?.();o.set(o.get()+ +k.d);return paint()}
@@ -294,7 +333,7 @@ $('#phone').addEventListener('click',e=>{
   if(k.play){const x=saved.find(s=>s.id===+k.play);return toggle(P.it&&P.it.id===x.id?P.it:{...x})}
   if(k.more)return more(saved.find(s=>s.id===+k.more));if(k.fmore)return fmore(files.find(f=>f.id===+k.fmore));if(k.file)return fromFile(files.find(f=>f.id===+k.file));
   if(k.surah)return open({type:'quran',surah:+k.surah,rec:+(localStorage.rec||0),a:1,b:S[k.surah-1].n});
-  if(k.do==='toggle')return toggle(at==='home'?P.it:d);if(k.do==='add')add();if(k.do==='quran')go('quran');if(k.do==='open')open(P.it);
+  if(k.do==='toggle')return toggle(at==='home'?P.it:d);if('cloud'in k)return cloud();if(k.do==='add')add();if(k.do==='quran')go('quran');if(k.do==='open')open(P.it);
   if(k.do==='back')history.back();if(k.do==='next')go('part',2);if(k.do==='save')save()});
 $('#phone').addEventListener('input',e=>{if(e.target.id==='pname')nm=e.target.value;if(e.target.id==='find')surahs(e.target.value);if(e.target.id==='rec'){d.rec=+e.target.value;localStorage.rec=d.rec;if(P.it===d)halt();$('[data-src]').textContent=srcOf(d);refresh()}});
 $('#phone').addEventListener('change',e=>{const o=C[e.target.id];if(!o)return;const v=o.parse?o.parse(e.target.value):parseInt(e.target.value,10);if(!isNaN(v))o.set(v);e.target.value=o.fmt?o.fmt(o.get()):o.get();paint()});
@@ -306,8 +345,9 @@ $('#phone').addEventListener('pointerdown',e=>{const s=e.target.closest('[data-s
 document.addEventListener('keydown',e=>{const u=e.target.closest?.('.sl u');if(u&&/^Arrow/.test(e.key)){e.preventDefault();const o=C[u.parentNode.dataset.sl],i=+u.dataset.i;o.set(i,o.get()[i]+(/Left|Down/.test(e.key)?-1:1));paint()}
   if(e.key==='Enter'&&e.target.closest?.('.nf'))e.target.blur();if(e.key==='Escape')$('.sh [data-x]')?.click()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){lock=null;if(P.on&&P.mode==='yt')awake(true);tick()}});
-addEventListener('online',()=>saved.forEach(prepare));
-loadAll().then(()=>{draw();saved.forEach(prepare)}).catch(()=>{draw();toast("Your saved parts couldn't be opened. Please close the app and open it again.")});
+addEventListener('online',()=>{saved.forEach(prepare);if(K&&K.dirty)sync()});
+document.addEventListener('visibilitychange',()=>{if(K&&(document.hidden?K.dirty:Date.now()-K.last>72e6))sync()});
+loadAll().then(()=>{draw();saved.forEach(prepare);if(K&&(K.dirty||K.need||Date.now()-K.last>72e6))setTimeout(sync,2500)}).catch(()=>{draw();toast("Your saved parts couldn't be opened. Please close the app and open it again.")});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
